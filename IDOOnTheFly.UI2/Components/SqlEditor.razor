@@ -1,3 +1,5 @@
+@inject SchemaService SchemaService
+
 <div class="card mb-3">
     <div class="card-header fw-semibold">SQL SELECT</div>
     <div style="height:320px; overflow:auto;">
@@ -8,15 +10,30 @@
             Theme="ThemeMirrorTheme.Tomorrow"
             Placeholder="SELECT alias.column AS PropertyName FROM table_name alias ..."
             TabSize="4"
+            CustomLocalCompletionSources="_completions"
             style="height:320px;" />
     </div>
 </div>
 
 @code {
     private string _value = string.Empty;
+    private List<CodeMirrorCompletion> _completions = [];
 
     [Parameter] public string Value { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var schema = await SchemaService.GetSchemaAsync();
+        if (schema is null) return;
+
+        foreach (var table in schema.Tables)
+        {
+            _completions.Add(new CodeMirrorCompletion { Label = table.TableName, Type = "keyword" });
+            foreach (var col in table.Columns)
+                _completions.Add(new CodeMirrorCompletion { Label = col.ColumnName, Type = "variable", Detail = $"{table.TableName} ({col.DataType})" });
+        }
+    }
 
     protected override void OnParametersSet()
     {
